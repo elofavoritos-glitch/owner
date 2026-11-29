@@ -15,7 +15,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.5.1",
     "@supabase/supabase-js": "^2.45.0",
-    "next": "^14.2.5",
+    "next": "^15.5.29",
     "openai": "^7.32.0",
     "pdf-lib": "^1.17.1",
     "react": "^18.3.1",
@@ -24,12 +24,14 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
     "@types/node": "^22.0.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "eslint": "^8.57.1",
-    "eslint-config-next": "^14.2.35",
+    "eslint-config-next": "^15.5.29",
     "typescript": "^5.5.4",
-    "vitest": "^5.0.4"
+    "vitest": "^5.0.4",
+    "wrangler": "^4.169.1"
   }
 }

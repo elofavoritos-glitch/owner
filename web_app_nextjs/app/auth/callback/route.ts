@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const response = NextResponse.redirect(new URL("/", url.origin));
 
   if (code) {
-    const store = cookies();
+    const store = await cookies();
     const supabase = createServerClient(SUPABASE_URL, ANON, {
       cookies: {
         getAll() {
