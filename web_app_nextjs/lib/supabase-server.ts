@@ -6,14 +6,16 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 export function supabaseServer() {
-  const store = cookies();
+  // Next 15: cookies() é assíncrono; o adaptador do Supabase aceita getAll/setAll assíncronos.
+  const storePromise = cookies();
   return createServerClient(SUPABASE_URL, ANON, {
     cookies: {
-      getAll() {
-        return store.getAll();
+      async getAll() {
+        return (await storePromise).getAll();
       },
-      setAll(cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) {
+      async setAll(cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) {
         try {
+          const store = await storePromise;
           cookiesToSet.forEach(({ name, value, options }) =>
             store.set(name, value, options)
           );
