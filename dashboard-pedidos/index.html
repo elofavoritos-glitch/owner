@@ -49,8 +49,7 @@ dialog{border:0;border-radius:12px;max-width:560px;padding:20px}dialog::backdrop
 <header>
   <div><h1>Pedidos ELO · Aprovação de Pagamentos</h1><small id="fonte">carregando…</small></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn sec" id="bImp">Importar CSV/JSON</button>
-    <button class="btn sec" id="bRec">Atualizar</button>
+    <button class="btn sec" id="bRec">Recarregar</button>
     <button class="btn" id="bCsv">Exportar CSV</button>
   </div>
 </header>
@@ -62,15 +61,6 @@ dialog{border:0;border-radius:12px;max-width:560px;padding:20px}dialog::backdrop
   <div class="tw"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
   <div class="foot" id="foot"></div>
 </main>
-<dialog id="dlg">
-  <h3 style="margin-top:0">Importar dados</h3>
-  <p class="hint">Escolha o tipo e o arquivo (CSV com cabeçalho, separador , ou ; ou JSON). Fica salvo só neste navegador.</p>
-  <select id="impTipo"><option value="pedidos">Pedidos ELO</option><option value="docs360">Documentos 360 ELO</option></select>
-  <input type="file" id="impFile" accept=".csv,.json,.txt">
-  <p class="hint" id="impHelp"></p>
-  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sec" id="impReset">Voltar à demo</button><button class="btn sec" id="impFechar">Fechar</button></div>
-</dialog>
-<script src="config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,25 @@
+name: Atualizar dashboard de pedidos (Netlify)
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Gerar data.json a partir do 360 ELO
+        working-directory: dashboard-pedidos
+        env:
+          E360_EMAIL: ${{ secrets.E360_EMAIL }}
+          E360_PASS: ${{ secrets.E360_PASS }}
+        run: node gerar-dados.mjs
+      - name: Publicar na Netlify
+        env:
+          NETLIFY_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
+        run: |
+          cd dashboard-pedidos && zip -q ../site.zip index.html app.js data.json
+          curl -sf -X POST "https://api.netlify.com/api/v1/sites/c3878026-ee27-44da-bef2-a10d0aab95aa/deploys" \
+            -H "Authorization: Bearer $NETLIFY_TOKEN" -H "Content-Type: application/zip" --data-binary @../site.zip

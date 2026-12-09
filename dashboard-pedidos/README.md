@@ -1,11 +1,14 @@
-# Dashboard Pedidos ELO
+# Dashboard Pedidos ELO (360 ELO)
 
-Site estático (HTML + JS, sem build). Abra `index.html` ou publique a pasta em Vercel/Netlify/GitHub Pages.
+Site estático publicado na Netlify: https://pedidos-elo-dashboard.netlify.app
 
-- Dados: edite `config.js` com a URL da API de Pedidos ELO e do 360 ELO, ou use "Importar CSV/JSON".
-- Sem fonte configurada, mostra dados de demonstração (rótulo DEMO no topo).
-- Se a API exigir token, NÃO coloque no `config.js` (ele é público no site). Use um proxy/função serverless que guarde o token em variável de ambiente.
-- Vínculo com o 360: nº do pedido, depois CPF/CNPJ completo, depois raiz do CNPJ (8 dígitos).
+Fonte: API do 360 ELO (`/api/orders?order_step=pending_payment_approval` + detalhe por pedido).
+- **Pendentes de aprovação:** pedidos na etapa `pending_payment_approval`.
+- **RPA a cancelar/corrigir:** detectado por palavras (cancelar RPA, erro ao emitir, proprietário diferente, etc.) nos motivos, logs e comentários.
+- **Reprovados / docs solicitados:** `payment_flow` = Documentos rejeitados / Solicitação de documentos, com o motivo e os documentos já anexados no pedido (os documentos já ficam no próprio pedido do 360).
 
-Deploy atual: https://pedidos-elo-dashboard.netlify.app (site Netlify `pedidos-elo-dashboard`, conta elofavoritos).
-Para atualizar: `netlify deploy --prod --dir dashboard-pedidos` ou arraste a pasta em app.netlify.com/drop.
+## Atualização
+`gerar-dados.mjs` gera `data.json` (sem CPF completo, sem links assinados). O workflow `.github/workflows/dashboard-pedidos.yml` roda a cada 30 min e publica.
+Secrets do repositório: `E360_EMAIL`, `E360_PASS`, `NETLIFY_TOKEN`. Manual: `E360_EMAIL=... E360_PASS=... node gerar-dados.mjs`.
+
+Credenciais nunca vão no código. O site contém dados operacionais: mantenha o acesso restrito (login Netlify/senha).
