@@ -5,6 +5,7 @@ const PAGINA_MS = 15000;           // tempo de cada página das listas
 const DADOS_MS = 5 * 60e3;         // recarrega dados
 const RELOAD_MS = 6 * 3600e3;      // recarrega a página (pega versão nova)
 const ALERTA = 3, CRITICO = 7;     // dias parado
+const MAX_PAGINAS = 5;             // cada lista gira no máximo 5 páginas (as mais recentes)
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -24,14 +25,15 @@ const semAcento = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g
 const motivoChave = s => semAcento(s).toUpperCase().replace(/[^A-Z0-9 ]+/g," ").replace(/\b(A|O|AS|OS|DE|DA|DO|NA|NO)\b/g," ").replace(/\s+/g," ").trim().slice(0,60);
 
 // ---------- tema por hora ----------
-const TEMAS = [[0,"madrugada","Boa madrugada"],[6,"manha","Bom dia"],[12,"tarde","Boa tarde"],[18,"noite","Boa noite"]];
+// Dois temas: dia (06:00–17:59) e ELO noturno (18:00–05:59). Para testar: ?tema=dia ou ?tema=noite
+const saudacao = h => h < 6 ? "Boa madrugada" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 function relogio(){
   const d = new Date(), h = d.getHours();
-  const t = qs.get("tema") ? TEMAS.find(x=>x[1]===qs.get("tema")) || TEMAS[1] : [...TEMAS].reverse().find(x=>h>=x[0]);
-  if (document.body.dataset.tema !== t[1]) document.body.dataset.tema = t[1];
+  const tema = ["dia","noite"].includes(qs.get("tema")) ? qs.get("tema") : (h >= 6 && h < 18 ? "dia" : "noite");
+  if (document.body.dataset.tema !== tema) document.body.dataset.tema = tema;
   $("#hora").textContent = d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
   $("#data").textContent = d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
-  $("#periodo").textContent = t[2] + ", São Vicente";
+  $("#periodo").textContent = saudacao(h) + ", São Vicente";
   atualizarFonte();
 }
 
@@ -45,7 +47,7 @@ async function carregar(){
   try {
     const j = await getData(); meta = j;
     D = j.pedidos.filter(p => FILIAL.test(p.filial)).map(p => ({...p, d: dias(p.entrada_aprovacao), dRep: dias(p.ultima_reprovacao || p.entrada_aprovacao)}));
-    if (document.fonts) await document.fonts.ready;
+    if (document.fonts) await Promise.all(["700 20px Inter","500 20px Inter","700 20px \"JetBrains Mono\"","500 20px \"JetBrains Mono\""].map(f=>document.fonts.load(f).catch(()=>{})));
     montar();
   } catch(e) { $("#fonte").innerHTML = `<span class="velho">Sem conexão com os dados (${esc(e.message)}). Tentando de novo…</span>`; }
 }
@@ -59,9 +61,9 @@ function atualizarFonte(){
 // ---------- montagem ----------
 function kpi(rot, val, det, cor, peq){ return `<div class="kpi" style="${cor?`--cor:${cor};--cor-tx:${cor}`:""}"><div class="rot">${esc(rot)}</div><div class="val num ${peq?"peq":""}">${esc(val)}</div><div class="det">${esc(det)}</div></div>`; }
 function montar(){
-  const aguard = D.filter(p => p.fluxo === "aguardando_aprovacao" || p.fluxo === "awaiting_payment").sort((a,b)=>b.d-a.d);
-  const rpa = D.filter(p => p.rpa_categorias.length).sort((a,b)=>(b.rpa_categorias.includes("Cancelar RPA")-a.rpa_categorias.includes("Cancelar RPA")) || b.d-a.d);
-  const rep = D.filter(p => p.fluxo === "document_requested" || p.fluxo === "documents_rejected").sort((a,b)=>b.dRep-a.dRep);
+  const aguard = D.filter(p => p.fluxo === "aguardando_aprovacao" || p.fluxo === "awaiting_payment").sort((a,b)=>a.d-b.d);
+  const rpa = D.filter(p => p.rpa_categorias.length).sort((a,b)=>a.d-b.d);
+  const rep = D.filter(p => p.fluxo === "document_requested" || p.fluxo === "documents_rejected").sort((a,b)=>a.dRep-b.dRep);
   const frete = D.reduce((a,p)=>a+p.valor_frete,0);
   const crit = D.filter(p=>p.d>=CRITICO).length;
   const solic = D.filter(p=>p.fluxo==="document_requested").length, rejei = D.filter(p=>p.fluxo==="documents_rejected").length;
@@ -70,12 +72,12 @@ function montar(){
   const pagto = D.filter(p=>p.fluxo==="awaiting_payment").length;
 
   $("#kpis").innerHTML =
-    kpi("Pedidos pendentes", D.length, `${aguard.length - pagto} aguardando${pagto?` · ${pagto} p/ pagamento`:""}`, "#2E75B6") +
-    kpi("Frete pendente", brlCurto(frete), `média de ${fmtDias(media)} parado`, "#38BDF8", true) +
-    kpi(`Parados há ${CRITICO}+ dias`, crit, D.length ? `${Math.round(crit/D.length*100)}% dos pendentes` : "", "#F43F5E") +
-    kpi("Docs solicitados", solic, "aguardando envio", "#F59E0B") +
-    kpi("Docs rejeitados", rejei, "precisam de correção", "#F43F5E") +
-    kpi("RPA a corrigir", rpa.length, `${cancelar} para cancelar`, "#F59E0B");
+    kpi("Pedidos pendentes", D.length, `${aguard.length - pagto} aguardando${pagto?` · ${pagto} p/ pagamento`:""}`, "var(--destaque)") +
+    kpi("Frete pendente", brlCurto(frete), `média de ${fmtDias(media)} parado`, "var(--destaque)", true) +
+    kpi(`Parados há ${CRITICO}+ dias`, crit, D.length ? `${Math.round(crit/D.length*100)}% dos pendentes` : "", "var(--critico)") +
+    kpi("Docs solicitados", solic, "aguardando envio", "var(--alerta)") +
+    kpi("Docs rejeitados", rejei, "precisam de correção", "var(--critico)") +
+    kpi("RPA a corrigir", rpa.length, `${cancelar} para cancelar`, "var(--alerta)");
 
   const diasHtml = d => `<span class="dias num ${clsDias(d)}">${fmtDias(d)}</span>`;
   lista("p-pend", aguard, p => `<div class="item"><span class="ped">#${p.id}</span><span class="nome">${esc(cliente(p.cliente))}</span>${diasHtml(p.d)}
@@ -86,7 +88,7 @@ function montar(){
      <div class="linha2"><span class="tag ${p.fluxo==="documents_rejected"?"ver":"ama"}">${p.fluxo==="documents_rejected"?"Rejeitado":"Solicitado"}</span>${esc(cliente(p.cliente))}${p.reprovacoes>1?` · <b>${p.reprovacoes}x</b>`:""}${p.reprovado_por?` · por ${esc(pessoa(p.reprovado_por))}`:""}</div></div>`, "Nenhum pedido reprovado");
 
   // tempo parado
-  const F = [["até 3 dias",0,3,"#22C55E"],["3 a 7",3,7,"#F59E0B"],["7 a 15",7,15,"#F97316"],["15 a 30",15,30,"#F43F5E"],["30+ dias",30,1e9,"#9F1239"]].map(([n,a,b,c])=>({n,c,q:D.filter(p=>p.d>=a&&p.d<b).length}));
+  const F = [["até 3 dias",0,3,"var(--ok)"],["3 a 7",3,7,"var(--alerta)"],["7 a 15",7,15,"var(--laranja)"],["15 a 30",15,30,"var(--critico)"],["30+ dias",30,1e9,"var(--critico-2)"]].map(([n,a,b,c])=>({n,c,q:D.filter(p=>p.d>=a&&p.d<b).length}));
   $("#aging").innerHTML = `<div class="empilhada">${F.filter(f=>f.q).map(f=>`<div style="flex:${f.q};background:${f.c}">${f.q}</div>`).join("")}</div>
     <div class="legenda">${F.map(f=>`<span><i style="background:${f.c}"></i>${f.n}: <b class="num">${f.q}</b></span>`).join("")}</div>`;
   // motivos
@@ -106,7 +108,7 @@ function lista(id, itens, tpl, vazio){
   const fim = box.getBoundingClientRect().bottom - 2; let cabe = 0;
   for (const n of box.children) { if (n.getBoundingClientRect().bottom <= fim) cabe++; else break; }
   cabe = Math.max(1, cabe);
-  const pags = Math.ceil(itens.length / cabe);
+  const pags = Math.min(MAX_PAGINAS, Math.ceil(itens.length / cabe));
   const ant = PAINEIS[id];
   PAINEIS[id] = { el, box, itens, tpl, cabe, pags, pag: ant ? ant.pag % pags : 0 };
   pintar(id);
@@ -118,9 +120,10 @@ function pintar(id){
   render();
   // garante que nenhuma linha fique cortada (fonte carregada depois, TV com outra resolução etc.)
   while (P.cabe > 1 && P.box.lastElementChild && P.box.lastElementChild.getBoundingClientRect().bottom > fim()) {
-    P.cabe--; P.pags = Math.ceil(P.itens.length / P.cabe); P.pag = Math.min(P.pag, P.pags - 1); render();
+    P.cabe--; P.pags = Math.min(MAX_PAGINAS, Math.ceil(P.itens.length / P.cabe)); P.pag = Math.min(P.pag, P.pags - 1); render();
   }
-  P.el.querySelector(".pag").textContent = P.pags > 1 ? `${P.itens.length} pedidos · ${P.pag+1}/${P.pags}` : `${P.itens.length} pedidos`;
+  const vis = Math.min(P.itens.length, P.pags * P.cabe);
+  P.el.querySelector(".pag").textContent = (vis < P.itens.length ? `${vis} de ${P.itens.length}` : `${P.itens.length}`) + (P.pags > 1 ? ` · ${P.pag+1}/${P.pags}` : "");
 }
 let timer = null, t0 = 0;
 function iniciarRotacao(){
@@ -142,6 +145,7 @@ function iniciarRotacao(){
 relogio(); setInterval(relogio, 15000);
 carregar(); setInterval(carregar, DADOS_MS);
 setTimeout(() => D.length && montar(), 4000); // remede após as fontes
+if (document.fonts) document.fonts.addEventListener("loadingdone", () => D.length && montar());
 setTimeout(() => location.reload(), RELOAD_MS);
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => D.length && montar(), 300); });
 })();

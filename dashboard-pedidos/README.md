@@ -2,7 +2,7 @@
 
 Site estático publicado na Netlify: https://pedidos-elo-dashboard.netlify.app
 
-Painel de TV da **Filial SVC (São Vicente)**, sem filtros nem interação: as listas giram sozinhas a cada 15 s. Padrão visual ELO, tema muda pela hora (madrugada 0h, manhã 6h, tarde 12h, noite 18h; para testar use `?tema=noite`).
+Painel de TV da **Filial SVC (São Vicente)**, sem filtros nem interação: as listas giram sozinhas a cada 15 s. Padrão visual ELO, tema dia (06h–18h) e ELO noturno (18h–06h); para testar use `?tema=dia` ou `?tema=noite`. Listas: mais recentes primeiro, no máximo 5 páginas cada.
 
 Fonte: API do 360 ELO (`/api/orders?order_step=pending_payment_approval` + detalhe por pedido).
 - **Pendentes de aprovação:** pedidos na etapa `pending_payment_approval`.
