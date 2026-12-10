@@ -147,5 +147,30 @@ carregar(); setInterval(carregar, DADOS_MS);
 setTimeout(() => D.length && montar(), 4000); // remede após as fontes
 if (document.fonts) document.fonts.addEventListener("loadingdone", () => D.length && montar());
 setTimeout(() => location.reload(), RELOAD_MS);
+// ---------- tela cheia ----------
+const emTelaCheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+async function alternarTelaCheia(){
+  try {
+    if (emTelaCheia()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const el = document.documentElement; await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: "hide" }); }
+  } catch (e) { /* navegador bloqueou: usar F11 */ }
+}
+function estadoTelaCheia(){
+  const on = emTelaCheia();
+  $("#txtFull").textContent = on ? "Sair da tela cheia" : "Tela cheia";
+  $("#icoFull").setAttribute("d", on ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
+  mexeu();
+}
+let ocioso;
+function mexeu(){ document.body.classList.remove("ocioso"); clearTimeout(ocioso); ocioso = setTimeout(() => document.body.classList.add("ocioso"), emTelaCheia() ? 3000 : 10000); }
+$("#bFull").onclick = alternarTelaCheia;
+document.addEventListener("dblclick", alternarTelaCheia);
+document.addEventListener("keydown", e => { if (e.key === "f" || e.key === "F") alternarTelaCheia(); });
+document.addEventListener("fullscreenchange", estadoTelaCheia);
+document.addEventListener("webkitfullscreenchange", estadoTelaCheia);
+["mousemove","pointerdown","keydown","touchstart"].forEach(ev => document.addEventListener(ev, mexeu, { passive: true }));
+if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) $("#bFull").style.display = "none";
+mexeu();
+
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => D.length && montar(), 300); });
 })();
