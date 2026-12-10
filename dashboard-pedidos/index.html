@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ELO · Aprovação de Pagamentos · São Vicente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tv.css">
+</head>
+<body data-tema="manha">
+<div class="tv">
+  <header class="topo">
+    <div class="marca"><img src="elo-logo.png" alt="ELO Soluções Logísticas Integradas"></div>
+    <div class="titulo">
+      <div class="sup">Filial SVC · São Vicente</div>
+      <h1>Aprovação de Pagamentos</h1>
+    </div>
+    <div class="relogio">
+      <div class="hora" id="hora">--:--</div>
+      <div class="data" id="data"></div>
+      <div class="periodo" id="periodo"></div>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="paineis">
+    <article class="painel" id="p-pend">
+      <div class="ph"><h2>Aguardando aprovação</h2><span class="sub">mais antigos primeiro</span><span class="pag"></span></div>
+      <div class="lista"></div><div class="barra"><i></i></div>
+    </article>
+    <article class="painel" id="p-rpa">
+      <div class="ph"><h2>RPA a cancelar/corrigir</h2><span class="sub">travando a aprovação</span><span class="pag"></span></div>
+      <div class="lista"></div><div class="barra"><i></i></div>
+    </article>
+    <article class="painel" id="p-rep">
+      <div class="ph"><h2>Reprovados · documentos</h2><span class="sub">solicitados pelo Financeiro</span><span class="pag"></span></div>
+      <div class="lista"></div><div class="barra"><i></i></div>
+    </article>
+  </section>
+
+  <section class="rodape-cards">
+    <article class="card-mini"><h3>Tempo parado na etapa</h3><div id="aging"></div></article>
+    <article class="card-mini"><h3>Principais motivos de reprovação</h3><div id="motivos"></div></article>
+  </section>
+
+  <footer class="rodape">
+    <span>Dashboard by <b>TI · Área de Dados</b></span>
+    <span id="fonte">Fonte: 360 ELO</span>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
