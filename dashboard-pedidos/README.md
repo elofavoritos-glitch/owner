@@ -16,3 +16,6 @@ Fonte: API do 360 ELO (`/api/orders?order_step=pending_payment_approval` + detal
 - Redeploy do código: `netlify deploy --prod --dir=dashboard-pedidos --functions=dashboard-pedidos/netlify/functions`.
 
 Credenciais nunca vão no código. O site contém dados operacionais: mantenha o acesso restrito (login Netlify/senha).
+
+## Tema natalino
+Moldura de guirlanda, pisca-pisca, azevinho, laço e neve (`natal.css`, `natal.js`). Liga sozinho de 1/dez a 6/jan. Forçar: `?natal=1`; desligar: `?natal=0`. Para remover de vez, apague os dois arquivos e as duas linhas no `index.html`.
