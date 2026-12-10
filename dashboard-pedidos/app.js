@@ -1,5 +1,5 @@
 (() => {
-// Dashboard de TV · Aprovação de Pagamentos · Filial SVC (São Vicente). Sem interação: tudo gira sozinho.
+// Dashboard de TV · Dashboard Financeiro Gerencial · Filial SVC (São Vicente). Sem interação: tudo gira sozinho.
 const FILIAL = /SVC/i;
 const PAGINA_MS = 15000;           // tempo de cada página das listas
 const DADOS_MS = 5 * 60e3;         // recarrega dados
