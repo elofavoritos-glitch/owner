@@ -1,0 +1,52 @@
+/* Tema natalino: moldura de guirlanda, pisca-pisca, azevinho nos cantos e neve ao fundo.
+   Ativo de 1/dez a 6/jan (ou ?natal=1 / ?natal=0). Tudo com pointer-events:none: não cobre dados. */
+body.natal .tv{padding:calc(var(--u)*2.9) calc(var(--u)*3.1) calc(var(--u)*2.6);position:relative;z-index:2}
+
+/* neve atrás do conteúdo */
+.neve{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.neve i{position:absolute;top:-3vh;border-radius:50%;background:#fff;opacity:.7;box-shadow:0 0 .4vh rgba(255,255,255,.6);animation:cair linear infinite;will-change:transform}
+body[data-tema="dia"] .neve i{background:#A9CBEF;opacity:.6;box-shadow:none}
+@keyframes cair{to{transform:translate3d(var(--dx),106vh,0) rotate(360deg)}}
+
+/* moldura (guirlanda de pinheiro) */
+.moldura{position:fixed;inset:0;z-index:3;pointer-events:none}
+.moldura .guirlanda{position:absolute;inset:calc(var(--u)*.5);border-radius:calc(var(--u)*1.4);
+  border:calc(var(--u)*1.25) solid transparent;
+  background:
+    repeating-linear-gradient(45deg,#0F5132 0 calc(var(--u)*.45),#1B7A46 calc(var(--u)*.45) calc(var(--u)*.9),#14603A calc(var(--u)*.9) calc(var(--u)*1.35)) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0) border-box;
+          mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0) border-box;
+  filter:drop-shadow(0 0 calc(var(--u)*.4) rgba(0,0,0,.35))}
+/* fita dourada por dentro da guirlanda */
+.moldura .fita{position:absolute;inset:calc(var(--u)*1.85);border-radius:calc(var(--u)*.9);border:calc(var(--u)*.18) solid #D4A62A;opacity:.85}
+body[data-tema="noite"] .moldura .fita{border-color:#B8902A;opacity:.7}
+
+/* pisca-pisca */
+.luzes{position:absolute;left:calc(var(--u)*3);right:calc(var(--u)*3);height:calc(var(--u)*1.4);display:flex;justify-content:space-between;align-items:center}
+.luzes.top{top:calc(var(--u)*.4)}.luzes.bot{bottom:calc(var(--u)*.4)}
+.luzes.esq,.luzes.dir{top:calc(var(--u)*4);bottom:calc(var(--u)*4);left:auto;right:auto;width:calc(var(--u)*1.4);height:auto;flex-direction:column}
+.luzes.esq{left:calc(var(--u)*.4)}.luzes.dir{right:calc(var(--u)*.4)}
+.luzes b{width:calc(var(--u)*.62);height:calc(var(--u)*.9);border-radius:50% 50% 45% 45%;background:var(--c);
+  box-shadow:0 0 calc(var(--u)*.5) calc(var(--u)*.12) var(--c);animation:piscar 2.4s ease-in-out infinite;animation-delay:var(--d)}
+.luzes.esq b,.luzes.dir b{transform:rotate(90deg)}
+@keyframes piscar{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.35;filter:brightness(.7);box-shadow:none}}
+body[data-tema="noite"] .luzes b{box-shadow:0 0 calc(var(--u)*.9) calc(var(--u)*.2) var(--c)}
+
+/* azevinho nos cantos */
+.canto{position:absolute;width:calc(var(--u)*8);height:calc(var(--u)*8)}
+.canto.ne{top:calc(var(--u)*-.6);right:calc(var(--u)*-.6)}
+.canto.no{top:calc(var(--u)*-.6);left:calc(var(--u)*-.6);transform:scaleX(-1)}
+.canto.se{bottom:calc(var(--u)*-.6);right:calc(var(--u)*-.6);transform:scaleY(-1)}
+.canto.so{bottom:calc(var(--u)*-.6);left:calc(var(--u)*-.6);transform:scale(-1)}
+
+/* laço vermelho no centro do topo */
+.laco{position:absolute;top:calc(var(--u)*-.3);left:50%;width:calc(var(--u)*7);transform:translateX(-50%);filter:drop-shadow(0 .3vh .6vh rgba(0,0,0,.35))}
+
+/* toque natalino no rodapé */
+.rodape .boas-festas{color:#C0392B;font-weight:600}
+body[data-tema="noite"] .rodape .boas-festas{color:#E07A8C}
+.boas-festas .arvore{height:1.2em;vertical-align:-.25em;margin-right:.3em}
+/* cantos de azevinho não podem cobrir o rodapé; cards opacos para a neve não passar por cima do texto */
+body.natal .rodape{padding:0 calc(var(--u)*5)}
+body.natal[data-tema="noite"] .kpi,body.natal[data-tema="noite"] .painel,body.natal[data-tema="noite"] .card-mini{background:#0D1A33}
+body.natal[data-tema="dia"] .kpi,body.natal[data-tema="dia"] .painel,body.natal[data-tema="dia"] .card-mini{background:#fff}
