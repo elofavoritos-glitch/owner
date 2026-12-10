@@ -39,8 +39,12 @@ const VIEWS={
   charts:r=>[["Principais motivos",grp(r,motivoCurto)],["Quem reprova",grp(r,"reprovado_por")],["Por filial",grp(r,"filial")]]},
 };
 let D=[], tab="pendentes", sortK=null, sortD=1, flt={}, q="", meta={};
+async function getData(){
+  for(const u of ["/api/dados","data.json"]){ try{ const r=await fetch(u+(u==="data.json"?"?v="+Date.now():"")); if(r.ok) return await r.json(); }catch(e){} }
+  throw new Error("sem dados");
+}
 async function load(){
-  try{ const r=await fetch("data.json?v="+Date.now()); if(!r.ok) throw new Error("data.json HTTP "+r.status); const j=await r.json();
+  try{ const j=await getData();
     meta=j; D=j.pedidos.map(p=>({...p,dias:dias(p.entrada_aprovacao)}));
     $("#fonte").textContent=`360 ELO · ${j.total} pedidos em "Pendente aprovação pagamento" · dados de ${new Date(j.gerado_em).toLocaleString("pt-BR")}`;
   }catch(e){ $("#fonte").textContent="Erro ao carregar dados: "+e.message; D=[]; }
@@ -77,6 +81,10 @@ function body(){
 $("#bCsv").onclick=()=>{ const V=VIEWS[tab], r=window.__rows||[]; const strip=s=>String(s).replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;/g,"'").replace(/&quot;/g,'"');
   const csv=[V.cols.map(c=>c[1]).join(";"),...r.map(p=>V.cols.map(([k,,f])=>`"${strip(f?f(p):(p[k]??"")).replace(/"/g,'""')}"`).join(";"))].join("\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"})); a.download=`pedidos-${tab}-${new Date().toISOString().slice(0,10)}.csv`; a.click(); };
-$("#bRec").onclick=load;
+$("#bRec").onclick=async()=>{
+  const b=$("#bRec"), antes=meta.gerado_em; b.disabled=true; b.textContent="Atualizando… (~1 min)";
+  try{ await fetch("/.netlify/functions/atualizar-background",{method:"POST"});
+    for(let i=0;i<48;i++){ await new Promise(r=>setTimeout(r,5000)); try{ const j=await (await fetch("/api/dados")).json(); if(j.gerado_em&&j.gerado_em!==antes) break; const st=await (await fetch("/api/status")).json(); if(st.ok===false){ alert("Falha ao atualizar: "+st.erro); break; } }catch(e){} }
+  }finally{ b.disabled=false; b.textContent="Atualizar agora"; await load(); } };
 load(); setInterval(load,300000);
 })();

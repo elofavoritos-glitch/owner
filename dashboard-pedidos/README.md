@@ -7,8 +7,10 @@ Fonte: API do 360 ELO (`/api/orders?order_step=pending_payment_approval` + detal
 - **RPA a cancelar/corrigir:** detectado por palavras (cancelar RPA, erro ao emitir, proprietário diferente, etc.) nos motivos, logs e comentários.
 - **Reprovados / docs solicitados:** `payment_flow` = Documentos rejeitados / Solicitação de documentos, com o motivo e os documentos já anexados no pedido (os documentos já ficam no próprio pedido do 360).
 
-## Atualização
-`gerar-dados.mjs` gera `data.json` (sem CPF completo, sem links assinados). O workflow `.github/workflows/dashboard-pedidos.yml` roda a cada 30 min e publica.
-Secrets do repositório: `E360_EMAIL`, `E360_PASS`, `NETLIFY_TOKEN`. Manual: `E360_EMAIL=... E360_PASS=... node gerar-dados.mjs`.
+## Atualização (automática, tudo na Netlify)
+- A cada 30 min a função agendada `agendado` dispara `atualizar-background`, que lê o 360 e grava no Netlify Blobs. O site lê de `/api/dados`.
+- O botão **Atualizar agora** na dashboard faz o mesmo na hora (cerca de 1 min).
+- Credenciais do 360: variáveis de ambiente do site na Netlify (`E360_EMAIL`, `E360_PASS`).
+- Redeploy do código: `netlify deploy --prod --dir=dashboard-pedidos --functions=dashboard-pedidos/netlify/functions`.
 
 Credenciais nunca vão no código. O site contém dados operacionais: mantenha o acesso restrito (login Netlify/senha).
