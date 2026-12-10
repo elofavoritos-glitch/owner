@@ -1,90 +1,147 @@
 (() => {
+// Dashboard de TV · Aprovação de Pagamentos · Filial SVC (São Vicente). Sem interação: tudo gira sozinho.
+const FILIAL = /SVC/i;
+const PAGINA_MS = 15000;           // tempo de cada página das listas
+const DADOS_MS = 5 * 60e3;         // recarrega dados
+const RELOAD_MS = 6 * 3600e3;      // recarrega a página (pega versão nova)
+const ALERTA = 3, CRITICO = 7;     // dias parado
+
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const brl = n => (Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-const dtt = s => { if(!s) return ""; const d=new Date(s); return isNaN(d)?"":d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}); };
-const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const ALERTA=1, CRITICO=3; // dias na etapa
-const tag=(t,c)=>`<span class="tag t-${c}">${esc(t)}</span>`;
+const qs = new URLSearchParams(location.search);
+const brl = n => (Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
+const brlCurto = n => n >= 1e6 ? "R$ " + (n/1e6).toLocaleString("pt-BR",{maximumFractionDigits:2}) + " mi" : n >= 1e3 ? "R$ " + Math.round(n/1e3).toLocaleString("pt-BR") + " mil" : brl(n);
 const dias = s => s ? Math.max(0,(Date.now()-new Date(s))/864e5) : 0;
-const fmtDias = d => d<1 ? Math.round(d*24)+"h" : d.toFixed(1).replace(".",",")+"d";
-const sum = (r,k="valor_frete") => r.reduce((a,p)=>a+p[k],0);
-const grp=(r,k,val)=>{const m={};r.forEach(p=>{const x=(typeof k==="function"?k(p):p[k])||"—";m[x]=(m[x]||0)+(val?p.valor_frete:1)});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([a,b])=>[a,b,val?brl(b):b])};
-const multi=(r,f)=>{const m={};r.forEach(p=>f(p).forEach(x=>m[x]=(m[x]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([a,b])=>[a,b,b])};
-const faixas=r=>[["< 1 dia",0,1],["1-3 dias",1,3],["3-7 dias",3,7],["7+ dias",7,1e9]].map(([n,a,b])=>{const c=r.filter(p=>p.dias>=a&&p.dias<b).length;return [n,c,c]});
-const motivoCurto = p => p.ultimo_motivo ? p.ultimo_motivo.slice(0,40) : "—";
-const FLUXO={aguardando_aprovacao:["Aguardando aprovação","mut"],awaiting_payment:["Aguardando pagamento","ok"],document_requested:["Solicitação de documentos","warn"],documents_rejected:["Documentos rejeitados","bad"]};
-const fluxoTag=p=>{const f=FLUXO[p.fluxo]||[p.fluxo_label,"mut"];return tag(f[0],f[1])};
-const base=[["id","Pedido",p=>"#"+p.id],["cliente","Cliente"],["filial","Filial"],["programador","Programador"],["rota","Rota"],["container","Contêiner"]];
-const VIEWS={
- pendentes:{label:"Pendentes de aprovação",rows:()=>D,
-  cols:[...base,["fluxo","Situação",fluxoTag],["valor_frete","Frete",p=>brl(p.valor_frete),1],["valor_nf","Valor NF",p=>brl(p.valor_nf),1],["tipo_frete","Tipo frete"],
-   ["motorista","Motorista"],["placa","Placa"],["entrada_aprovacao","Entrou na etapa",p=>dtt(p.entrada_aprovacao)],["dias","Tempo parado",p=>tag(fmtDias(p.dias),p.dias>=CRITICO?"bad":p.dias>=ALERTA?"warn":"ok"),1],["reprovacoes","Reprov.",p=>p.reprovacoes||"",1]],
-  filtros:["fluxo_label","filial","programador","cliente","tipo_frete"],sort:["dias",-1],
-  kpis:r=>[["Pedidos pendentes",r.length],["Valor de frete",brl(sum(r)),"warn"],["Aguardando aprovação",r.filter(p=>p.fluxo==="aguardando_aprovacao").length],["Solicitação de documentos",r.filter(p=>p.fluxo==="document_requested").length,"warn"],["Documentos rejeitados",r.filter(p=>p.fluxo==="documents_rejected").length,"bad"],["Parados ≥"+CRITICO+" dias",r.filter(p=>p.dias>=CRITICO).length,"bad"],["Tempo médio",r.length?fmtDias(r.reduce((a,p)=>a+p.dias,0)/r.length):"-"]],
-  charts:r=>[["Situação",grp(r,"fluxo_label")],["Frete pendente por filial",grp(r,"filial",true)],["Tempo parado",faixas(r)],["Pedidos por programador",grp(r,"programador")]]},
- rpa:{label:"RPA a cancelar/corrigir",rows:()=>D.filter(p=>p.rpa_categorias.length),
-  cols:[...base.slice(0,4),["fluxo","Situação",fluxoTag],["rpa_categorias","Problema no RPA",p=>p.rpa_categorias.map(c=>tag(c,c==="Cancelar RPA"?"bad":"warn")).join(" "),0,"wrap"],
-   ["valor_frete","Frete",p=>brl(p.valor_frete),1],["motorista","Motorista"],["cpf_motorista","CPF"],["dias","Parado",p=>tag(fmtDias(p.dias),p.dias>=CRITICO?"bad":p.dias>=ALERTA?"warn":"ok"),1],
-   ["reprovacoes","Reprov.",p=>p.reprovacoes||"",1],["rpa_texto","Contexto (motivos/comentários)",p=>esc(p.rpa_texto),0,"wrap"]],
-  filtros:["fluxo_label","filial","programador"],sort:["dias",-1],
-  kpis:r=>[["Pedidos com problema de RPA",r.length],["Cancelar RPA (explícito)",r.filter(p=>p.rpa_categorias.includes("Cancelar RPA")).length,"bad"],["Erro de emissão/integração",r.filter(p=>p.rpa_categorias.includes("Erro na emissão/integração")).length,"warn"],["Proprietário diferente",r.filter(p=>p.rpa_categorias.includes("Proprietário diferente do RPA")).length,"warn"],["Frete travado",brl(sum(r)),"warn"],["Reprovados mais de 1x",r.filter(p=>p.reprovacoes>1).length,"bad"]],
-  charts:r=>[["Tipo de problema",multi(r,p=>p.rpa_categorias)],["Por filial",grp(r,"filial")],["Por programador",grp(r,"programador")]]},
- reprov:{label:"Reprovados / docs solicitados",rows:()=>D.filter(p=>p.fluxo==="documents_rejected"||p.fluxo==="document_requested"||p.reprovacoes>0),
-  cols:[...base.slice(0,4),["fluxo","Situação",fluxoTag],["ultimo_motivo","Motivo da reprovação / solicitação",p=>esc(p.ultimo_motivo||"—"),0,"wrap"],["reprovado_por","Por"],["ultima_reprovacao","Em",p=>dtt(p.ultima_reprovacao)],
-   ["reprovacoes","Vezes",p=>p.reprovacoes,1],["valor_frete","Frete",p=>brl(p.valor_frete),1],["docs_presentes","Documentos já no 360",p=>p.docs_presentes.map(d=>tag(d,"ok")).join(" "),0,"wrap"],
-   ["docs_faltando","Essenciais faltando",p=>p.docs_faltando.length?p.docs_faltando.map(d=>tag(d,"bad")).join(" "):tag("completo","ok")],["ultimo_comentario","Último comentário",p=>esc(p.ultimo_comentario),0,"wrap"],["dias","Parado",p=>fmtDias(p.dias),1]],
-  filtros:["fluxo_label","filial","programador","reprovado_por"],sort:["dias",-1],
-  kpis:r=>[["Pedidos reprovados/solicitados",r.length],["Solicitação de documentos",r.filter(p=>p.fluxo==="document_requested").length,"warn"],["Documentos rejeitados",r.filter(p=>p.fluxo==="documents_rejected").length,"bad"],["Reprovados mais de 1x",r.filter(p=>p.reprovacoes>1).length,"bad"],["Com essenciais faltando",r.filter(p=>p.docs_faltando.length).length,"bad"],["Frete travado",brl(sum(r)),"warn"]],
-  charts:r=>[["Principais motivos",grp(r,motivoCurto)],["Quem reprova",grp(r,"reprovado_por")],["Por filial",grp(r,"filial")]]},
-};
-let D=[], tab="pendentes", sortK=null, sortD=1, flt={}, q="", meta={};
+const fmtDias = d => d < 1 ? Math.max(1,Math.round(d*24)) + "h" : Math.floor(d) + "d";
+const clsDias = d => d >= CRITICO ? "critico" : d >= ALERTA ? "alerta" : "";
+const MIN = new Set(["de","da","do","das","dos","e","em","para","com","a","o"]);
+const SIGLAS = /^(S\.?A\.?|ME|EPP|SP|SC|PE|RJ|MG|BR|CNTR|NF|NFS|RPA|CTE|CT-E|PIX|GR|ADTO|DTA)$/i;
+const palavra = (w,i) => w.split("/").map((p,k)=> SIGLAS.test(p) ? p.toUpperCase() : (i && !k && MIN.has(p)) ? p : p.charAt(0).toUpperCase()+p.slice(1)).join("/");
+const titulo = s => String(s||"").toLowerCase().split(/\s+/).map(palavra).join(" ");
+const cliente = s => titulo(String(s||"").replace(/\s*-\s*\d+\s*$/,"").replace(/\b(LTDA|EIRELI|S\/A|S\.A\.?|SA|ME|EPP)\b\.?/gi,"").replace(/\bCOMERCIO\s+E\s+(INDUSTRIA|DISTRIBUICAO)\b/gi,"").replace(/\bDO BRASIL\b/gi,"").replace(/\s{2,}/g," ").trim());
+const pessoa = s => { const p = titulo(s).split(" "); return p.length > 2 ? p[0] + " " + p[p.length-1] : p.join(" "); };
+const semAcento = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const motivoChave = s => semAcento(s).toUpperCase().replace(/[^A-Z0-9 ]+/g," ").replace(/\b(A|O|AS|OS|DE|DA|DO|NA|NO)\b/g," ").replace(/\s+/g," ").trim().slice(0,60);
+
+// ---------- tema por hora ----------
+const TEMAS = [[0,"madrugada","Boa madrugada"],[6,"manha","Bom dia"],[12,"tarde","Boa tarde"],[18,"noite","Boa noite"]];
+function relogio(){
+  const d = new Date(), h = d.getHours();
+  const t = qs.get("tema") ? TEMAS.find(x=>x[1]===qs.get("tema")) || TEMAS[1] : [...TEMAS].reverse().find(x=>h>=x[0]);
+  if (document.body.dataset.tema !== t[1]) document.body.dataset.tema = t[1];
+  $("#hora").textContent = d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  $("#data").textContent = d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
+  $("#periodo").textContent = t[2] + ", São Vicente";
+  atualizarFonte();
+}
+
+// ---------- dados ----------
+let D = [], meta = null;
 async function getData(){
-  for(const u of ["/api/dados","data.json"]){ try{ const r=await fetch(u+(u==="data.json"?"?v="+Date.now():"")); if(r.ok) return await r.json(); }catch(e){} }
+  for (const u of ["/api/dados","data.json?v="+Date.now()]) { try { const r = await fetch(u,{cache:"no-store"}); if (r.ok) return await r.json(); } catch(e){} }
   throw new Error("sem dados");
 }
-async function load(){
-  try{ const j=await getData();
-    meta=j; D=j.pedidos.map(p=>({...p,dias:dias(p.entrada_aprovacao)}));
-    $("#fonte").textContent=`360 ELO · ${j.total} pedidos em "Pendente aprovação pagamento" · dados de ${new Date(j.gerado_em).toLocaleString("pt-BR")}`;
-  }catch(e){ $("#fonte").textContent="Erro ao carregar dados: "+e.message; D=[]; }
+async function carregar(){
+  try {
+    const j = await getData(); meta = j;
+    D = j.pedidos.filter(p => FILIAL.test(p.filial)).map(p => ({...p, d: dias(p.entrada_aprovacao), dRep: dias(p.ultima_reprovacao || p.entrada_aprovacao)}));
+    if (document.fonts) await document.fonts.ready;
+    montar();
+  } catch(e) { $("#fonte").innerHTML = `<span class="velho">Sem conexão com os dados (${esc(e.message)}). Tentando de novo…</span>`; }
+}
+function atualizarFonte(){
+  if (!meta) return;
+  const min = Math.round((Date.now() - new Date(meta.gerado_em)) / 60e3);
+  const quando = min < 1 ? "agora" : min < 60 ? `há ${min} min` : `há ${Math.floor(min/60)}h${String(min%60).padStart(2,"0")}`;
+  $("#fonte").innerHTML = `Fonte: 360 ELO · etapa Pendente aprovação pagamento · ${min > 75 ? `<span class="velho">atualizado ${quando}</span>` : `atualizado ${quando}`}`;
+}
+
+// ---------- montagem ----------
+function kpi(rot, val, det, cor, peq){ return `<div class="kpi" style="${cor?`--cor:${cor};--cor-tx:${cor}`:""}"><div class="rot">${esc(rot)}</div><div class="val num ${peq?"peq":""}">${esc(val)}</div><div class="det">${esc(det)}</div></div>`; }
+function montar(){
+  const aguard = D.filter(p => p.fluxo === "aguardando_aprovacao" || p.fluxo === "awaiting_payment").sort((a,b)=>b.d-a.d);
+  const rpa = D.filter(p => p.rpa_categorias.length).sort((a,b)=>(b.rpa_categorias.includes("Cancelar RPA")-a.rpa_categorias.includes("Cancelar RPA")) || b.d-a.d);
+  const rep = D.filter(p => p.fluxo === "document_requested" || p.fluxo === "documents_rejected").sort((a,b)=>b.dRep-a.dRep);
+  const frete = D.reduce((a,p)=>a+p.valor_frete,0);
+  const crit = D.filter(p=>p.d>=CRITICO).length;
+  const solic = D.filter(p=>p.fluxo==="document_requested").length, rejei = D.filter(p=>p.fluxo==="documents_rejected").length;
+  const cancelar = rpa.filter(p=>p.rpa_categorias.includes("Cancelar RPA")).length;
+  const media = D.length ? D.reduce((a,p)=>a+p.d,0)/D.length : 0;
+  const pagto = D.filter(p=>p.fluxo==="awaiting_payment").length;
+
+  $("#kpis").innerHTML =
+    kpi("Pedidos pendentes", D.length, `${aguard.length - pagto} aguardando${pagto?` · ${pagto} p/ pagamento`:""}`, "#2E75B6") +
+    kpi("Frete pendente", brlCurto(frete), `média de ${fmtDias(media)} parado`, "#38BDF8", true) +
+    kpi(`Parados há ${CRITICO}+ dias`, crit, D.length ? `${Math.round(crit/D.length*100)}% dos pendentes` : "", "#F43F5E") +
+    kpi("Docs solicitados", solic, "aguardando envio", "#F59E0B") +
+    kpi("Docs rejeitados", rejei, "precisam de correção", "#F43F5E") +
+    kpi("RPA a corrigir", rpa.length, `${cancelar} para cancelar`, "#F59E0B");
+
+  const diasHtml = d => `<span class="dias num ${clsDias(d)}">${fmtDias(d)}</span>`;
+  lista("p-pend", aguard, p => `<div class="item"><span class="ped">#${p.id}</span><span class="nome">${esc(cliente(p.cliente))}</span>${diasHtml(p.d)}
+     <div class="linha2"><b>${esc(brl(p.valor_frete))}</b> · ${esc(titulo(p.rota))}${p.fluxo==="awaiting_payment"?' · <span class="tag">aguardando pagamento</span>':""}</div></div>`, "Nenhum pedido aguardando aprovação 🎉");
+  lista("p-rpa", rpa, p => `<div class="item"><span class="ped">#${p.id}</span><span class="nome">${p.rpa_categorias.map(c=>`<span class="tag ${c==="Cancelar RPA"?"ver":"ama"}">${esc(c)}</span>`).join("")}</span>${diasHtml(p.d)}
+     <div class="linha2"><b>${esc(pessoa(p.motorista) || "Motorista não informado")}</b> · ${esc(cliente(p.cliente))} · ${esc(brl(p.valor_frete))}${p.reprovacoes>1?` · ${p.reprovacoes}x reprovado`:""}</div></div>`, "Nenhum RPA com problema");
+  lista("p-rep", rep, p => `<div class="item"><span class="ped">#${p.id}</span><span class="nome">${esc(titulo(p.ultimo_motivo) || "Motivo não informado")}</span>${diasHtml(p.dRep)}
+     <div class="linha2"><span class="tag ${p.fluxo==="documents_rejected"?"ver":"ama"}">${p.fluxo==="documents_rejected"?"Rejeitado":"Solicitado"}</span>${esc(cliente(p.cliente))}${p.reprovacoes>1?` · <b>${p.reprovacoes}x</b>`:""}${p.reprovado_por?` · por ${esc(pessoa(p.reprovado_por))}`:""}</div></div>`, "Nenhum pedido reprovado");
+
+  // tempo parado
+  const F = [["até 3 dias",0,3,"#22C55E"],["3 a 7",3,7,"#F59E0B"],["7 a 15",7,15,"#F97316"],["15 a 30",15,30,"#F43F5E"],["30+ dias",30,1e9,"#9F1239"]].map(([n,a,b,c])=>({n,c,q:D.filter(p=>p.d>=a&&p.d<b).length}));
+  $("#aging").innerHTML = `<div class="empilhada">${F.filter(f=>f.q).map(f=>`<div style="flex:${f.q};background:${f.c}">${f.q}</div>`).join("")}</div>
+    <div class="legenda">${F.map(f=>`<span><i style="background:${f.c}"></i>${f.n}: <b class="num">${f.q}</b></span>`).join("")}</div>`;
+  // motivos
+  const m = {}; D.filter(p=>p.ultimo_motivo).forEach(p => { const k = motivoChave(p.ultimo_motivo); (m[k] ||= {q:0,txt:p.ultimo_motivo}).q++; });
+  const top = Object.values(m).sort((a,b)=>b.q-a.q).slice(0,3);
+  $("#motivos").innerHTML = top.length ? `<div class="mot">${top.map(x=>`<span>${esc(titulo(x.txt))}</span><b>${x.q}</b>`).join("")}</div>` : `<div class="det">Sem reprovações</div>`;
+  atualizarFonte();
+  iniciarRotacao();
+}
+
+// listas paginadas: calcula quantos itens cabem na tela da TV e gira as páginas
+const PAINEIS = {};
+function lista(id, itens, tpl, vazio){
+  const el = $("#"+id), box = el.querySelector(".lista");
+  if (!itens.length) { box.innerHTML = `<div class="vazio">${esc(vazio)}</div>`; el.querySelector(".pag").textContent = ""; PAINEIS[id] = null; return; }
+  box.innerHTML = itens.map(tpl).join("");
+  const fim = box.getBoundingClientRect().bottom - 2; let cabe = 0;
+  for (const n of box.children) { if (n.getBoundingClientRect().bottom <= fim) cabe++; else break; }
+  cabe = Math.max(1, cabe);
+  const pags = Math.ceil(itens.length / cabe);
+  const ant = PAINEIS[id];
+  PAINEIS[id] = { el, box, itens, tpl, cabe, pags, pag: ant ? ant.pag % pags : 0 };
+  pintar(id);
+}
+function pintar(id){
+  const P = PAINEIS[id]; if (!P) return;
+  const fim = () => P.box.getBoundingClientRect().bottom - 2;
+  const render = () => { P.box.innerHTML = P.itens.slice(P.pag*P.cabe, (P.pag+1)*P.cabe).map(P.tpl).join(""); };
   render();
+  // garante que nenhuma linha fique cortada (fonte carregada depois, TV com outra resolução etc.)
+  while (P.cabe > 1 && P.box.lastElementChild && P.box.lastElementChild.getBoundingClientRect().bottom > fim()) {
+    P.cabe--; P.pags = Math.ceil(P.itens.length / P.cabe); P.pag = Math.min(P.pag, P.pags - 1); render();
+  }
+  P.el.querySelector(".pag").textContent = P.pags > 1 ? `${P.itens.length} pedidos · ${P.pag+1}/${P.pags}` : `${P.itens.length} pedidos`;
 }
-function render(){
-  const V=VIEWS[tab], all=V.rows();
-  $("#tabs").innerHTML=Object.entries(VIEWS).map(([k,v])=>`<div class="tab ${k===tab?"on":""}" data-t="${k}">${esc(v.label)}<b>${v.rows().length}</b></div>`).join("");
-  $("#tabs").onclick=e=>{const t=e.target.closest(".tab");if(t){tab=t.dataset.t;sortK=null;flt={};q="";render()}};
-  const opts=k=>[...new Set(all.map(p=>p[k]).filter(Boolean))].sort();
-  $("#filters").innerHTML=`<input id="q" placeholder="Buscar pedido, cliente, contêiner, motorista, motivo…" value="${esc(q)}" size="40">`+
-    V.filtros.map(k=>`<select data-f="${k}"><option value="">${esc(k.replace(/_label|_/g," "))}: todos</option>${opts(k).map(o=>`<option ${flt[k]===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`).join("");
-  $("#q").oninput=e=>{q=e.target.value;body()};
-  document.querySelectorAll("[data-f]").forEach(s=>s.onchange=e=>{flt[s.dataset.f]=e.target.value;body()});
-  body();
+let timer = null, t0 = 0;
+function iniciarRotacao(){
+  t0 = performance.now();
+  if (timer) return;
+  timer = setInterval(() => {
+    const f = Math.min(1, (performance.now()-t0)/PAGINA_MS);
+    document.querySelectorAll(".barra i").forEach((b,i) => { const P = Object.values(PAINEIS)[i]; b.style.width = P && P.pags > 1 ? (f*100)+"%" : "0"; });
+    if (f >= 1) {
+      t0 = performance.now();
+      for (const [id,P] of Object.entries(PAINEIS)) if (P && P.pags > 1) {
+        P.box.classList.add("saindo");
+        setTimeout(() => { P.pag = (P.pag+1) % P.pags; pintar(id); P.box.classList.remove("saindo"); }, 500);
+      }
+    }
+  }, 100);
 }
-function filtered(){
-  const V=VIEWS[tab]; let r=V.rows();
-  Object.entries(flt).forEach(([k,v])=>{ if(v) r=r.filter(p=>p[k]===v) });
-  if(q){const n=norm(q); r=r.filter(p=>norm([p.id,p.cliente,p.container,p.motorista,p.placa,p.ultimo_motivo,p.rpa_texto,p.ultimo_comentario,p.rota,p.nf_numero,p.cte_numero].join(" ")).includes(n))}
-  const [dk,dd]=V.sort; const k=sortK||dk, dir=sortK?sortD:dd;
-  return r.sort((a,b)=>{const x=a[k],y=b[k];return (typeof x==="number"&&typeof y==="number"?x-y:String(x??"").localeCompare(String(y??""),"pt-BR"))*dir});
-}
-function body(){
-  const V=VIEWS[tab], r=filtered();
-  $("#kpis").innerHTML=V.kpis(r).map(([l,v,c])=>`<div class="kpi ${c||""}"><span>${esc(l)}</span><div>${esc(v)}</div></div>`).join("");
-  $("#charts").innerHTML=V.charts(r).map(([t,rows])=>{const mx=Math.max(1,...rows.map(x=>x[1]));return `<div class="card"><h3>${esc(t)}</h3>${rows.length?rows.map(([n,v,l])=>`<div class="bar"><em title="${esc(n)}">${esc(n)}</em><i style="width:${Math.round(v/mx*55)+2}%"></i><span>${esc(l)}</span></div>`).join(""):"<small>sem dados</small>"}</div>`}).join("");
-  $("#thead").innerHTML="<tr>"+V.cols.map(([k,l,,n])=>`<th class="${n?"num":""}" data-k="${k}">${esc(l)}${(sortK||V.sort[0])===k?((sortK?sortD:V.sort[1])>0?" ▲":" ▼"):""}</th>`).join("")+"</tr>";
-  document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortD=sortK===k?-sortD:1;sortK=k;body()});
-  $("#tbody").innerHTML=r.slice(0,1000).map(p=>"<tr>"+V.cols.map(([k,,f,n,w])=>`<td class="${n?"num":""} ${w||""}">${f?f(p):esc(p[k])}</td>`).join("")+"</tr>").join("")||`<tr><td colspan="${V.cols.length}">Nenhum registro.</td></tr>`;
-  $("#foot").textContent=`${r.length} registro(s). "Tempo parado" = desde a última entrada na etapa Pendente aprovação pagamento. Problemas de RPA são detectados por palavras nos motivos de reprovação, logs e comentários do pedido.`;
-  window.__rows=r;
-}
-$("#bCsv").onclick=()=>{ const V=VIEWS[tab], r=window.__rows||[]; const strip=s=>String(s).replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;/g,"'").replace(/&quot;/g,'"');
-  const csv=[V.cols.map(c=>c[1]).join(";"),...r.map(p=>V.cols.map(([k,,f])=>`"${strip(f?f(p):(p[k]??"")).replace(/"/g,'""')}"`).join(";"))].join("\n");
-  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"})); a.download=`pedidos-${tab}-${new Date().toISOString().slice(0,10)}.csv`; a.click(); };
-$("#bRec").onclick=async()=>{
-  const b=$("#bRec"), antes=meta.gerado_em; b.disabled=true; b.textContent="Atualizando… (~1 min)";
-  try{ await fetch("/.netlify/functions/atualizar-background",{method:"POST"});
-    for(let i=0;i<48;i++){ await new Promise(r=>setTimeout(r,5000)); try{ const j=await (await fetch("/api/dados")).json(); if(j.gerado_em&&j.gerado_em!==antes) break; const st=await (await fetch("/api/status")).json(); if(st.ok===false){ alert("Falha ao atualizar: "+st.erro); break; } }catch(e){} }
-  }finally{ b.disabled=false; b.textContent="Atualizar agora"; await load(); } };
-load(); setInterval(load,300000);
+
+relogio(); setInterval(relogio, 15000);
+carregar(); setInterval(carregar, DADOS_MS);
+setTimeout(() => D.length && montar(), 4000); // remede após as fontes
+setTimeout(() => location.reload(), RELOAD_MS);
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => D.length && montar(), 300); });
 })();

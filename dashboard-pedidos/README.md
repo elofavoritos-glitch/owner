@@ -2,6 +2,8 @@
 
 Site estático publicado na Netlify: https://pedidos-elo-dashboard.netlify.app
 
+Painel de TV da **Filial SVC (São Vicente)**, sem filtros nem interação: as listas giram sozinhas a cada 15 s. Padrão visual ELO, tema muda pela hora (madrugada 0h, manhã 6h, tarde 12h, noite 18h; para testar use `?tema=noite`).
+
 Fonte: API do 360 ELO (`/api/orders?order_step=pending_payment_approval` + detalhe por pedido).
 - **Pendentes de aprovação:** pedidos na etapa `pending_payment_approval`.
 - **RPA a cancelar/corrigir:** detectado por palavras (cancelar RPA, erro ao emitir, proprietário diferente, etc.) nos motivos, logs e comentários.

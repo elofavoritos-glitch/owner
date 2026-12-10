@@ -3,64 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pedidos ELO – Aprovação de Pagamentos</title>
-<style>
-:root{--bg:#f4f6f9;--card:#fff;--tx:#1d2733;--mut:#6b7785;--bd:#e3e8ee;--pri:#0b5fff;--ok:#12a150;--warn:#e69500;--bad:#d92d20}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;background:#0f1b2d;color:#fff}
-header h1{font-size:18px;margin:0}header small{opacity:.7}
-button,select,input{font:inherit}
-.btn{background:var(--pri);color:#fff;border:0;border-radius:6px;padding:7px 12px;cursor:pointer}
-.btn.sec{background:#fff;color:var(--tx);border:1px solid var(--bd)}
-header .btn.sec{background:#1d2c45;color:#fff;border-color:#2b3d5c}
-main{padding:16px 20px;max-width:1700px;margin:auto}
-.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
-.tab{padding:9px 14px;border-radius:8px;background:#fff;border:1px solid var(--bd);cursor:pointer}
-.tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}
-.tab b{margin-left:6px;background:rgba(0,0,0,.12);padding:1px 7px;border-radius:10px;font-size:12px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
-.kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 14px}
-.kpi span{color:var(--mut);font-size:12px}.kpi div{font-size:22px;font-weight:700}
-.kpi.bad div{color:var(--bad)}.kpi.warn div{color:var(--warn)}.kpi.ok div{color:var(--ok)}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:14px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 14px}
-.card h3{margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:600}
-.bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px}
-.bar i{display:block;height:10px;background:var(--pri);border-radius:5px;min-width:2px}
-.bar em{font-style:normal;min-width:120px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.filters input,.filters select{padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:#fff}
-.tw{overflow:auto;background:#fff;border:1px solid var(--bd);border-radius:10px;max-height:62vh}
-table{border-collapse:collapse;width:100%;min-width:1200px}
-th,td{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
-th{position:sticky;top:0;background:#f0f3f7;cursor:pointer;font-size:12px;user-select:none;z-index:1}
-td.num,th.num{text-align:right}
-tr:hover td{background:#f8fafc}
-.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
-.t-ok{background:#dcf5e6;color:#0b7a3b}.t-warn{background:#fff0d0;color:#9a6200}.t-bad{background:#fde2e0;color:#a4170d}.t-mut{background:#e8ecf1;color:#506070}
-td.wrap{white-space:normal;min-width:220px;max-width:340px}
-a{color:var(--pri)}
-.hint{color:var(--mut);font-size:12px;margin:8px 0}
-.foot{color:var(--mut);font-size:12px;margin:10px 0}
-dialog{border:0;border-radius:12px;max-width:560px;padding:20px}dialog::backdrop{background:rgba(0,0,0,.4)}
-</style>
+<title>ELO · Aprovação de Pagamentos · São Vicente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tv.css">
 </head>
-<body>
-<header>
-  <div><h1>Pedidos ELO · Aprovação de Pagamentos</h1><small id="fonte">carregando…</small></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn sec" id="bRec">Atualizar agora</button>
-    <button class="btn" id="bCsv">Exportar CSV</button>
-  </div>
-</header>
-<main>
-  <div class="tabs" id="tabs"></div>
-  <div class="kpis" id="kpis"></div>
-  <div class="charts" id="charts"></div>
-  <div class="filters" id="filters"></div>
-  <div class="tw"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
-  <div class="foot" id="foot"></div>
-</main>
+<body data-tema="manha">
+<div class="tv">
+  <header class="topo">
+    <div class="marca"><img src="elo-logo.png" alt="ELO Soluções Logísticas Integradas"></div>
+    <div class="titulo">
+      <div class="sup">Filial SVC · São Vicente</div>
+      <h1>Aprovação de Pagamentos</h1>
+    </div>
+    <div class="relogio">
+      <div class="hora" id="hora">--:--</div>
+      <div class="data" id="data"></div>
+      <div class="periodo" id="periodo"></div>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="paineis">
+    <article class="painel" id="p-pend">
+      <div class="ph"><h2>Aguardando aprovação</h2><span class="sub">mais antigos primeiro</span><span class="pag"></span></div>
+      <div class="lista"></div><div class="barra"><i></i></div>
+    </article>
+    <article class="painel" id="p-rpa">
+      <div class="ph"><h2>RPA a cancelar/corrigir</h2><span class="sub">travando a aprovação</span><span class="pag"></span></div>
+      <div class="lista"></div><div class="barra"><i></i></div>
+    </article>
+    <article class="painel" id="p-rep">
+      <div class="ph"><h2>Reprovados · documentos</h2><span class="sub">solicitados pelo Financeiro</span><span class="pag"></span></div>
+      <div class="lista"></div><div class="barra"><i></i></div>
+    </article>
+  </section>
+
+  <section class="rodape-cards">
+    <article class="card-mini"><h3>Tempo parado na etapa</h3><div id="aging"></div></article>
+    <article class="card-mini"><h3>Principais motivos de reprovação</h3><div id="motivos"></div></article>
+  </section>
+
+  <footer class="rodape">
+    <span>Dashboard by <b>TI · Área de Dados</b></span>
+    <span id="fonte">Fonte: 360 ELO</span>
+  </footer>
+</div>
 <script src="app.js"></script>
 </body>
 </html>
